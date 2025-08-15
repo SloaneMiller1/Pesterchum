@@ -121,4 +121,77 @@ async def on_message(message):
 
     await bot.process_commands(message)
 
-bot.run(TOKEN)
+# Load quirks file
+def load_quirks():
+    if os.path.exists(QUIRKS_FILE):
+        with open(QUIRKS_FILE, "r") as f:
+            return json.load(f)
+    else:
+        return {"users": {}}
+
+# Save quirks file
+def save_quirks(data):
+    with open(QUIRKS_FILE, "w") as f:
+        json.dump(data, f, indent=4)
+
+quirks_data = load_quirks()
+
+def get_user_quirks(user_id):
+    return quirks_data["users"].setdefault(str(user_id), {
+        "letter_replacements": {},
+        "prefix": "",
+        "suffix": "",
+        "caps": False
+    })
+
+@bot.command()
+async def setquirk(ctx, quirk_type: str, *args):
+    """Set a user's quirk."""
+    user_id = ctx.author.id
+    user_quirks = get_user_quirks(user_id)
+
+    if quirk_type == "letter_replacement" and len(args) == 2:
+        old_letter, new_letter = args
+        user_quirks["letter_replacements"][old_letter] = new_letter
+        await ctx.send(f"✅ Added letter replacement: `{old_letter}` → `{new_letter}`")
+
+    elif quirk_type == "prefix" and len(args) == 1:
+        user_quirks["prefix"] = args[0]
+        await ctx.send(f"✅ Set prefix to `{args[0]}`")
+
+    elif quirk_type == "suffix" and len(args) == 1:
+        user_quirks["suffix"] = args[0]
+        await ctx.send(f"✅ Set suffix to `{args[0]}`")
+
+    elif quirk_type == "caps" and len(args) == 1:
+        user_quirks["caps"] = args[0].lower() == "true"
+        await ctx.send(f"✅ Caps lock is now set to `{user_quirks['caps']}`")
+
+    else:
+        await ctx.send("❌ Invalid usage. Example: `/setquirk letter_replacement a @`")
+
+    quirks_data["users"][str(user_id)] = user_quirks
+    save_quirks(quirks_data)
+
+def apply_quirks(user_id, message):
+    quirks = get_user_quirks(user_id)
+    
+    # Apply letter replacements
+    for old, new in quirks["letter_replacements"].items():
+        message = message.replace(old, new)
+
+    # Apply caps lock
+    if quirks["caps"]:
+        message = message.upper()
+
+    # Add prefix and suffix
+    message = f"{quirks['prefix']}{message}{quirks['suffix']}"
+    return message
+
+@bot.command()
+async def testquirk(ctx, *, message: str):
+    """Test how your quirk will look."""
+    modified = apply_quirks(ctx.author.id, message)
+    await ctx.send(f"🗨️ {modified}")
+
+bot.run("YOUR_BOT_TOKEN")
