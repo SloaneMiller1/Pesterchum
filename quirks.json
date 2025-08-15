@@ -1,0 +1,15 @@
+{
+    "capslock": [
+        { "pattern": "(.*)", "replace": "\\U\\1" }
+    ],
+    "owo": [
+        { "pattern": "r", "replace": "w" },
+        { "pattern": "l", "replace": "w" }
+    ],
+    "prefix_hehe": [
+        { "pattern": "(.*)", "replace": "hehe \\1" }
+    ],
+    "suffix_lol": [
+        { "pattern": "(.*)", "replace": "\\1 lol" }
+    ]
+}
